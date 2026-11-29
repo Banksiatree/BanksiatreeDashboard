@@ -1349,6 +1349,73 @@ async function main() {
   }
 
   // ================================================================
+  // BUG #24: owner: "number of transactions doesn't match what is in OOLIO".
+  // Found: OOLIO renamed the report to "Weekly sales summary (D)" (lower-case
+  // s/s, one combined email, new subject "Mon 16/11/26 - Sun 22/11/26") and
+  // the Sales Count parser only recognised the exact text "Sales Summary", so
+  // OOLIO's count was silently skipped and the app used its own POS-feed
+  // count, which runs 2-10% higher (761 vs OOLIO's 730 for 16-22 Nov, +17,
+  // +70, +31, +35 over four weeks). Fixed: read it case-insensitively, and a
+  // week's OOLIO-report (or typed) count is never overwritten by the POS feed.
+  // ================================================================
+  {
+    const env = { TOKENS: gmailKv(), DASHBOARD_PASSCODE: PASSCODE };
+    const rgPdf = oolioReportingGroupsPdf('2026-11-16', '2026-11-22', [
+      { name: 'Food', qty: 900, gross: 20000, discount: 900, surcharge: 20, net: 19120, tax: 1738, netExTax: 17382 },
+      { name: 'Drink', qty: 1500, gross: 9000, discount: 400, surcharge: 40, net: 8640, tax: 785, netExTax: 7855 }
+    ]);
+    const summaryPdf = makeSimplePdf([
+      'From: 16/11/2026 00:00', 'To: 22/11/2026 23:59', 'Weekly sales summary (D)',
+      'Store Sales Count Gross Sales Discounts Surcharges Refund Amount Net Sales Taxes Net Sales Ex Tax Tips Payment Surcharges Platform Fee',
+      'The Banksia Tree 730 $28,743.45 $1,336.19 $61.25 -$37.00 $27,468.51 $2,481.11 $24,987.40 $78.01 $0.00 $0.00',
+      'Weekly sales summary (D) - The Banksia Tree Cafe', 'Created By: Oolio Insights'
+    ]);
+    const reconPdf = makeSimplePdf(['From: 16/11/2026', 'To: 22/11/2026', 'Weekly Reconciliation', 'Gross Sales $28,734.75 $3,331.00', 'Created By: Oolio']);
+    const feedPdf = makeSimplePdf(['From: 16/11/2026 00:00', 'To: 22/11/2026 23:59', 'Sales feed for dashboard', 'SP-1-102368-20261119 Takeaway 19/11/2026 08:18 The Banksia Tree Halie $6.90 $0.00']);
+    global.fetch = makeMockFetch([
+      { match: '/gmail/v1/users/me/messages?', body: { messages: [{ id: 'gm-nov' }] } },
+      { match: '/messages/gm-nov?format=full', body: gmailMessageFull('Oolio Reports <reports@oolio.com>', 'Mon 16/11/26 – Sun 22/11/26: Weekly sales summary, categories and sales feed for dashboard', [
+        { filename: 'Weekly Reconciliation.pdf', attachmentId: 'att-recon' }, { filename: 'Sales feed for dashboard.pdf', attachmentId: 'att-feed' },
+        { filename: 'Categories.pdf', attachmentId: 'att-cats' }, { filename: 'Weekly sales summary D.pdf', attachmentId: 'att-wss' }
+      ]) },
+      { match: '/attachments/att-recon', body: () => ({ data: bytesToBase64Url(reconPdf) }) },
+      { match: '/attachments/att-feed', body: () => ({ data: bytesToBase64Url(feedPdf) }) },
+      { match: '/attachments/att-cats', body: () => ({ data: bytesToBase64Url(rgPdf) }) },
+      { match: '/attachments/att-wss', body: () => ({ data: bytesToBase64Url(summaryPdf) }) }
+    ]);
+    const cookie = await login(env);
+    const json = await (await authedFetch(env, cookie, '/api/gmail/check', { method: 'POST' })).json();
+    const rec = JSON.parse(env.TOKENS._store.get('history:week:2026-11-16') || 'null');
+    assert(rec && rec.covers === 730, 'transactions: the new "Weekly sales summary (D)" Sales Count (730) is read, got ' + JSON.stringify(json).slice(0, 300) + ' covers=' + (rec && rec.covers));
+    assert(rec && rec.coversSource === 'oolio-report', 'transactions: the week records that its count came from OOLIO\'s report, got ' + (rec && rec.coversSource));
+  }
+  {
+    // Run the Numbers must NOT replace OOLIO's count with the POS feed's higher live count
+    useFixedDate('2026-11-30');
+    const posDay = (n) => JSON.stringify({ count: n });
+    const seed = {
+      'xero:tenantId': 'tenant-1',
+      'history:week:2026-11-16': JSON.stringify({ week: '2026-11-16', weekEnding: '2026-11-22', source: 'live', covers: 730, coversSource: 'oolio-report' }),
+      'history:week:2026-11-09': JSON.stringify({ week: '2026-11-09', weekEnding: '2026-11-15', source: 'live', covers: 700 })
+    };
+    ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'].forEach((d, i) => { seed['data:pos:' + d] = posDay(i === 0 ? 111 : 100); }); // 711 live
+    ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15'].forEach((d) => { seed['data:pos:' + d] = posDay(120); }); // 840 live
+    const env = { TOKENS: xeroKv(seed), DASHBOARD_PASSCODE: PASSCODE };
+    global.fetch = makeMockFetch([
+      { match: 'Reports/ProfitAndLoss', body: xeroPLReport({ boh: 100, foh: 100, retail: 0, revenue: 10000, wages: 500, opex: 1000, ownerWages: 500 }) },
+      { match: 'TrackingCategories', body: { TrackingCategories: [] } }
+    ]);
+    const cookie = await login(env);
+    await authedFetch(env, cookie, '/api/ownerwages?from=2026-11-16&to=2026-11-22');
+    await authedFetch(env, cookie, '/api/ownerwages?from=2026-11-09&to=2026-11-15');
+    const locked = JSON.parse(env.TOKENS._store.get('history:week:2026-11-16'));
+    const open = JSON.parse(env.TOKENS._store.get('history:week:2026-11-09'));
+    assert(locked.covers === 730 && locked.coversSource === 'oolio-report', 'transactions: Run the Numbers leaves OOLIO\'s count (730) alone instead of the POS feed\'s 711, got ' + JSON.stringify({ c: locked.covers, s: locked.coversSource }));
+    assert(open.covers === 840, 'transactions: a week with no OOLIO count still gets the POS feed count (840), got ' + open.covers);
+    restoreDate();
+  }
+
+  // ================================================================
   // P&L on 13 four-week periods (owner instruction) with wages from the
   // payroll window. The period/budget maths lives in dashboard.html, so
   // this lifts those exact functions out of the real file and runs them
@@ -1400,7 +1467,7 @@ async function main() {
     assert(d.payroll && d.payroll.from === '2026-08-07' && d.payroll.to === '2026-09-03' && d.payroll.pendingUntil === null, 'P&L: a finished period reports its payroll window and nothing pending, got ' + JSON.stringify(d.payroll));
     assert(d.opex && d.opex.total === 1000 && d.cogs, 'P&L: COGS/Opex still come from the plain period');
     // period still in progress: pay runs may be on their way
-    const today = new Date(); const from = new Date(today.getTime() - 10 * 86400000).toISOString().slice(0, 10); const to = today.toISOString().slice(0, 10);
+    const today = new Date(); const from = new Date(today.getTime() - 10 * 86400000).toISOString().slice(0, 10); const to = new Date(today.getTime() + 30 * 86400000).toISOString().slice(0, 10); /* well ahead, so UTC vs Sydney 'today' can never matter */
     global.fetch = makeMockFetch([{ match: 'Reports/ProfitAndLoss', body: pl(500, 200) }, { match: 'TrackingCategories', body: { TrackingCategories: [] } }]);
     const live = await (await authedFetch(env, cookie, '/api/pl?from=' + from + '&to=' + to)).json();
     assert(live.payroll && !!live.payroll.pendingUntil, 'P&L: a period still in progress says its last pay run is pending, got ' + JSON.stringify(live.payroll));

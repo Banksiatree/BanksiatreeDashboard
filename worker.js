@@ -1988,7 +1988,7 @@ async function apiHistoryManualRevenue(env, request) {
      report and is filed as one. Anything else stays 'manual'. */
   const patch = { revenue, revenueSource: body.source === 'oolio' ? 'oolio' : 'manual' };
   const coversNum = parseFloat(body.covers);
-  if (isFinite(coversNum)) patch.covers = coversNum;
+  if (isFinite(coversNum)) { patch.covers = coversNum; patch.coversSource = body.source === 'oolio' ? 'oolio-report' : 'manual'; }
   const merged = await mergeHistoryWeek(env, week, patch);
   return json({ ok: true, week, merged });
 }
@@ -2231,9 +2231,16 @@ async function saveHistorySnapshot(env, h, tenantId, week) {
   const trackingCategoryId = await xeroTrackingCategoryId(env, h, tenantId, 'labour');
   if (trackingCategoryId) wagesSplit = await fetchXeroWagesSplit(h, tenantId, wagesFrom, wagesTo, trackingCategoryId);
 
+  /* The week's transaction count: OOLIO's own report count (or a typed one)
+     is the truth and is never replaced by the POS feed's live count, which
+     counts differently and runs high. Only a week with no better source gets
+     the POS count. */
+  let existingRec = null;
+  try { existingRec = JSON.parse(await env.TOKENS.get('history:week:' + week)); } catch (e) {}
+  const coversLocked = !!(existingRec && (existingRec.coversSource === 'oolio-report' || existingRec.coversSource === 'manual') && typeof existingRec.covers === 'number');
   let covers = null;
   const posAdapter = ADAPTERS.pos;
-  if (posAdapter && posAdapter.configured) {
+  if (!coversLocked && posAdapter && posAdapter.configured) {
     covers = (await posAdapter.fetchRange(env, h, { from: week, to })).count;
   }
 
@@ -2275,7 +2282,7 @@ async function saveHistorySnapshot(env, h, tenantId, week) {
       total: wagesUnknown ? null : wagesFlatSplit.opex.wagesSuperExclOwner
     },
     ownerWages: wagesUnknown ? null : wagesFlatSplit.opex.ownerWages,
-    covers,
+    ...(coversLocked ? {} : { covers }),
     opex: split.opex.opexTotal,
     /* Owner request: see inside the Opex box on the History-vs-Budget
        comparison, not just the lump total - Xero's Budget Manager
@@ -2632,9 +2639,17 @@ function parseOolioReportingGroupsPdf(text) {
    followed by a dollar amount is unambiguously the Count, not a date or
    a column header. */
 function parseOolioSalesSummaryCount(text) {
-  const idx = String(text || '').indexOf('Sales Summary');
+  /* CONFIRMED LIVE BUG (fixed here): OOLIO renamed the report from "Sales
+     Summary" to "Weekly sales summary (D)" (lower-case s/s) and this looked
+     for the exact capitalisation "Sales Summary", so it silently found
+     nothing and the app fell back to its own POS-feed count, which runs 2-10%
+     higher than OOLIO's (761 vs OOLIO's 730 the week of 16 Nov). Matched
+     case-insensitively now. The new report's first data column is "Sales
+     Count": "The Banksia Tree 730 $28,743.45 ...". */
+  const s = String(text || '');
+  const idx = s.search(/sales summary/i);
   if (idx < 0) return null;
-  const m = /(\d[\d,]*)\s+\$[\d,]+\.\d{2}/.exec(text.slice(idx));
+  const m = /(\d[\d,]*)\s+\$[\d,]+\.\d{2}/.exec(s.slice(idx));
   if (!m) return null;
   return parseInt(m[1].replace(/,/g, ''), 10);
 }
@@ -2950,7 +2965,7 @@ async function fetchGmailOolioReport(env, h, force) {
 
     const revenue = oolioRevenueFromReportingGroups(rows);
     const patch = { revenue, revenueSource: 'oolio' };
-    if (transactions != null) patch.covers = transactions;
+    if (transactions != null) { patch.covers = transactions; patch.coversSource = 'oolio-report'; }
     await mergeHistoryWeek(env, week, patch);
     merged.push({ week, subject: headerVal('Subject'), filename: pdfPart.filename, revenue, transactions });
   }
