@@ -553,7 +553,7 @@ var METRIC_DEFS = {
                   def: 'All trading income, ' + KIT_CONFIG.taxLabel + ' · from ' + P.accounting,
                   decision: 'Is the top line growing? Sets the base every other number is judged against.' },
   transactions: { label: 'Number of transactions', fmt: 'int', needs: ['pos'], goodDir: 'up',
-                  def: 'Completed transactions, voids and refunds excluded · from ' + P.pos,
+                  def: 'OOLIO’s own weekly report count for finished weeks (the final, recorded figure) · a live count only for days not yet reported',
                   decision: 'Busier or quieter? Points you at footfall versus spend per visit.' },
   acs:          { label: 'Average customer spend', fmt: 'money2', needs: ['accounting', 'pos'], goodDir: 'up',
                   def: 'Revenue (' + P.accounting + ', ' + KIT_CONFIG.taxLabel + ') ÷ transactions (' + P.pos + ')',
@@ -1233,6 +1233,9 @@ function metricCard(key, cur, prev, yoy, r) {
   } else {
     card.appendChild(headline(key, cur, v));
     if (key === 'acs' && v === 'dash') card.appendChild(el('div', 'm-sub', 'No transactions in this period'));
+    if (key === 'transactions' && state.data && state.data.periods && state.data.periods.cur && state.data.periods.cur.pos && state.data.periods.cur.pos.source && state.data.periods.cur.pos.source !== 'oolio-report') {
+      card.appendChild(el('div', 'm-sub', 'Includes a live count for days OOLIO hasn’t reported yet - its final figure arrives Monday morning, so this can read a little high until then.'));
+    }
     if (key === 'wage' && P.rostering && cur.rosteredCost != null && cur.revenue != null && cur.revenue !== 0) {
       var pj = ((cur.rosteredCost / cur.revenue) * 100).toFixed(1);
       var ps = el('div', 'm-sub');

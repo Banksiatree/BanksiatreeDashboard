@@ -1416,6 +1416,40 @@ async function main() {
   }
 
   // ================================================================
+  // Dashboard transactions use OOLIO's weekly report count for finished weeks
+  // (owner: "this shows the correct amount of finished, recorded
+  // transactions"); the live POS tally only fills the days no such week
+  // covers.
+  // ================================================================
+  {
+    const seed = { 'xero:tenantId': 'tenant-1' };
+    const week = (mon, covers, src) => { seed['history:week:' + mon] = JSON.stringify({ week: mon, covers, ...(src ? { coversSource: src } : {}) }); };
+    week('2026-11-02', 762, 'oolio-report'); week('2026-11-09', 729, 'oolio-report'); week('2026-11-16', 730, 'oolio-report'); week('2026-11-23', 814, 'oolio-report');
+    week('2026-10-26', 700); // an older week with NO OOLIO count: only the live tally is known
+    const tallyDays = (from, n, each) => { const d0 = new Date(from + 'T12:00:00Z'); for (let i = 0; i < n; i++) { const d = new Date(d0.getTime() + i * 86400000).toISOString().slice(0, 10); seed['data:pos:' + d] = JSON.stringify({ count: each }); } };
+    tallyDays('2026-10-26', 7, 120);  // 840 live for 26 Oct - 1 Nov (no official count for that week)
+    tallyDays('2026-11-02', 28, 125); // the POS tally runs high: 125 a day = 875 a week vs OOLIO's 729-814
+    tallyDays('2026-11-30', 1, 3);
+    const env = { TOKENS: xeroKv(seed), DASHBOARD_PASSCODE: PASSCODE };
+    global.fetch = makeMockFetch([
+      { match: 'Reports/ProfitAndLoss', body: xeroPLReport({ boh: 100, foh: 100, retail: 0, revenue: 10000, wages: 500, opex: 1000, ownerWages: 500 }) },
+      { match: 'TrackingCategories', body: { TrackingCategories: [] } }
+    ]);
+    const cookie = await login(env);
+    const metrics = async (cur) => (await (await authedFetch(env, cookie, '/api/metrics?cur=' + cur + '&refresh=1')).json()).periods.cur.pos;
+    let pos = await metrics('2026-11-16_2026-11-22');
+    assert(pos.count === 730 && pos.source === 'oolio-report', 'dashboard: last week = OOLIO\'s report count (730), not the POS tally (875), got ' + JSON.stringify(pos));
+    pos = await metrics('2026-11-02_2026-11-29');
+    assert(pos.count === 762 + 729 + 730 + 814 && pos.source === 'oolio-report', 'dashboard: four finished weeks = the sum of OOLIO\'s four counts (3,035), got ' + JSON.stringify(pos));
+    pos = await metrics('2026-11-01_2026-11-30');
+    assert(pos.source === 'mixed' && pos.count === 762 + 729 + 730 + 814 + 120 + 3, 'dashboard: a calendar month = the whole finished weeks from OOLIO plus the live tally for the two edge days only (1 Nov = 120, 30 Nov = 3), got ' + JSON.stringify(pos));
+    pos = await metrics('2026-10-26_2026-11-01');
+    assert(pos.source === 'live-tally' && pos.count === 840, 'dashboard: a week OOLIO has no count for yet falls back to the live tally, got ' + JSON.stringify(pos));
+    pos = await metrics('2026-11-30_2026-11-30');
+    assert(pos.source === 'live-tally' && pos.count === 3, 'dashboard: today / the week in progress is the live tally, got ' + JSON.stringify(pos));
+  }
+
+  // ================================================================
   // P&L on 13 four-week periods (owner instruction) with wages from the
   // payroll window. The period/budget maths lives in dashboard.html, so
   // this lifts those exact functions out of the real file and runs them

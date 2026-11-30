@@ -220,18 +220,23 @@ const ADAPTERS = {
          (KV has no atomic increment), the markers can't. Scoped to fetchRange
          only (This week/Last week/etc, always a short range) rather than
          fetchMonthly, to keep the 24-month trend on its existing fast path. */
-      const dates = eachDate(q.from, q.to);
+      const allDates = eachDate(q.from, q.to);
+      const official = await oolioReportedWeeks(env, q.from, q.to);
+      const dates = allDates.filter((d) => !official.covered.has(d));
       const [blobRaws, markerCounts] = await Promise.all([
         Promise.all(dates.map((d) => env.TOKENS.get('data:pos:' + d))),
         Promise.all(dates.map((d) => countOolioEventMarkers(env, d)))
       ]);
-      let total = 0;
+      let total = official.total;
       dates.forEach((d, i) => {
         let blobCount = 0;
         if (blobRaws[i]) { try { blobCount = JSON.parse(blobRaws[i]).count || 0; } catch (e) {} }
         total += Math.max(blobCount, markerCounts[i]);
       });
-      return { count: total };
+      /* source: where the number comes from, so the page can say when part of it
+         is only the live running count (OOLIO's final figure arrives Monday). */
+      const source = dates.length === 0 ? 'oolio-report' : (official.covered.size ? 'mixed' : 'live-tally');
+      return { count: total, source };
     },
     async fetchMonthly(env, h, q) {
       const r = await h.monthlyIngested(q.fromMonth, q.toMonth);
@@ -3583,6 +3588,30 @@ async function incrementIngestedField(env, source, date, field, delta) {
   row[field] = (typeof row[field] === 'number' ? row[field] : 0) + delta;
   await env.TOKENS.put(key, JSON.stringify(row));
   await adjustMonthAgg(env, source, date, isNewDay, { [field]: delta });
+}
+
+/* OOLIO's own weekly report count is the authority for finished weeks (owner
+   instruction: "this shows the correct amount of finished, recorded
+   transactions"). Returns the total and the set of days covered by every whole
+   Mon-Sun week inside [from, to] whose History record holds a count that came
+   from OOLIO's report (or was typed in). The POS feed's own running tally only
+   fills the days that no such week covers (e.g. the week still in progress). */
+async function oolioReportedWeeks(env, from, to) {
+  const out = { total: 0, covered: new Set() };
+  if (!env.TOKENS || !from || !to) return out;
+  let d = from;
+  while (new Date(d + 'T12:00:00Z').getUTCDay() !== 1) { d = shiftIsoDate(d, 1); if (d > to) return out; }
+  const mondays = [];
+  for (; shiftIsoDate(d, 6) <= to && mondays.length < 120; d = shiftIsoDate(d, 7)) mondays.push(d);
+  const raws = await Promise.all(mondays.map((m) => env.TOKENS.get('history:week:' + m)));
+  raws.forEach((raw, i) => {
+    if (!raw) return;
+    let rec; try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (typeof rec.covers !== 'number' || (rec.coversSource !== 'oolio-report' && rec.coversSource !== 'manual')) return;
+    out.total += rec.covers;
+    for (let k = 0; k < 7; k++) out.covered.add(shiftIsoDate(mondays[i], k));
+  });
+  return out;
 }
 
 function eachDate(from, to, cap) {
