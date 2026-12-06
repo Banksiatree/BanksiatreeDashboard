@@ -828,7 +828,15 @@ function fetchData(force) {
   state.loading = true; state.fetchError = null;
   render();
   fetch(apiUrl(force), ctrl ? { signal: ctrl.signal } : {}).then(function (res) {
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) {
+      /* The server now answers a crash with JSON {error, message}; carry that
+         message through so the screen can say what actually went wrong. */
+      return res.json().catch(function () { return null; }).then(function (j) {
+        var e = new Error('HTTP ' + res.status);
+        e.serverMessage = j && j.message ? j.message : null;
+        throw e;
+      });
+    }
     return res.json();
   }).then(function (json) {
     state.data = json; state.fetchedAt = json.generatedAt ? new Date(json.generatedAt) : new Date(); state.loading = false;
@@ -836,7 +844,7 @@ function fetchData(force) {
   }).catch(function (err) {
     if (err && err.name === 'AbortError') return; /* superseded by a newer request - say nothing, the new one owns the UI now */
     state.loading = false;
-    state.fetchError = 'The dashboard couldn’t fetch data just now. Check the Connections screen, or try refresh.';
+    state.fetchError = 'The dashboard couldn’t fetch data just now. Check the Connections screen, or try refresh.' + (err && err.serverMessage ? ' (Server error: ' + err.serverMessage + ')' : '');
     render();
   });
 }
@@ -1487,12 +1495,20 @@ function renderConnections(root) {
   root.appendChild(el('div', 'screen-title', 'Connections'));
   root.appendChild(el('p', 'screen-sub', 'Each of your tools connects here, read-only: the dashboard can look at the numbers, it can never change anything in your till or your books.'));
 
+  /* These statuses come from the same request as the numbers. When that request
+     fails there are NO statuses to show - say so, instead of labelling every tool
+     "Not connected" as if the connections themselves were broken. */
+  var statusUnknown = !state.data && !!state.fetchError;
+  if (statusUnknown) {
+    root.appendChild(el('div', 'banner banner-coral', '<b>Connection status couldn’t be loaded.</b> ' + esc(state.fetchError) + ' The tools below are shown as unknown, not as disconnected - the connections themselves may be fine.'));
+  }
   SOURCES.forEach(function (s) {
     var st = srcStatus(s.key);
     var card = el('div', 'conn-card fade-in');
     var head = el('div', 'conn-head');
     head.appendChild(el('span', 'conn-name', esc(s.name)));
-    if (!st.configured) head.appendChild(el('span', 'conn-pill pill-off', 'Not connected'));
+    if (statusUnknown) head.appendChild(el('span', 'conn-pill pill-warn', 'Status unavailable'));
+    else if (!st.configured) head.appendChild(el('span', 'conn-pill pill-off', 'Not connected'));
     else if (st.error) head.appendChild(el('span', 'conn-pill pill-warn', 'Needs attention'));
     else if (st.connected) head.appendChild(el('span', 'conn-pill pill-ok', 'Connected'));
     else head.appendChild(el('span', 'conn-pill pill-off', 'Set up, not linked yet'));

@@ -1450,6 +1450,98 @@ async function main() {
   }
 
   // ================================================================
+  // Safety net: an exception that escapes a handler used to reach Cloudflare
+  // as its generic "Worker threw exception" HTML page - every Xero screen
+  // (and the Connections screen, which reads its statuses from /api/metrics)
+  // looked broken with no clue why. Now it comes back as JSON with the message.
+  // ================================================================
+  {
+    const kv = xeroKv({ 'xero:tenantId': 'tenant-1' });
+    const realPut = kv.put.bind(kv);
+    kv.put = async (key, value, opts) => {
+      if (String(key).startsWith('lastSync:')) throw new Error('KV put() limit exceeded for the day.');
+      return realPut(key, value, opts);
+    };
+    const env = { TOKENS: kv, DASHBOARD_PASSCODE: PASSCODE };
+    global.fetch = makeMockFetch([
+      { match: 'BankTransactions', body: { BankTransactions: [] } },
+      { match: 'Payments', body: { Payments: [] } },
+      { match: 'Reports/ProfitAndLoss', body: xeroPLReport({ boh: 100, foh: 100, retail: 0, revenue: 10000, wages: 500, opex: 1000, ownerWages: 500 }) },
+      { match: 'payroll.xro/1.0/PayRuns', body: { PayRuns: [] } }
+    ]);
+    const cookie = await login(env);
+    const res = await authedFetch(env, cookie, '/api/cashsplit');
+    const ctype = res.headers.get('Content-Type') || '';
+    const body = await res.json().catch(() => null);
+    assert(res.status === 500 && /json/.test(ctype) && body && body.error === 'server_error' && /limit exceeded/.test(body.message || ''), 'safety net: an unexpected exception returns JSON with its message, not Cloudflare\'s HTML crash page, got ' + res.status + ' ' + ctype + ' ' + JSON.stringify(body));
+    const ok = await authedFetch(env, cookie, '/api/settings');
+    assert(ok.status === 200, 'safety net: other endpoints are unaffected');
+  }
+
+  // ================================================================
+  // BUG #25: owner: "why is the connections all broken?" Every Xero screen
+  // (Cash Split, Dashboard figures, P&L, History pulls, the Connections
+  // statuses) failed in under a second with Cloudflare's "Worker threw
+  // exception" while pages that don't touch Xero worked. Cause: the shared
+  // limit on simultaneous Xero calls (and the shared token-refresh lock) were
+  // never given back when a request was cancelled mid-flight (the dashboard
+  // aborts its own loads when the period changes or the tab closes), so after
+  // three such leaks every later Xero call waited forever. Both are now
+  // self-healing. These tests abandon requests that never finish and check
+  // that a normal request still completes.
+  // ================================================================
+  {
+    globalThis.XERO_SLOT_TTL_MS = 400;
+    const env = { TOKENS: xeroKv({ 'xero:tenantId': 'tenant-1' }), DASHBOARD_PASSCODE: PASSCODE };
+    const mocks = makeMockFetch([
+      { match: 'Reports/ProfitAndLoss', body: xeroPLReport({ boh: 100, foh: 100, retail: 0, revenue: 10000, wages: 500, opex: 1000, ownerWages: 500 }) },
+      { match: 'TrackingCategories', body: { TrackingCategories: [] } },
+      { match: '/Accounts', body: { Accounts: [] } }
+    ]);
+    // any Xero call for the year 2020 "never returns" (its request was cancelled)
+    global.fetch = (url, init) => ((typeof url === 'string' ? url : url.url).includes('2020-01') ? new Promise(() => {}) : mocks(url, init));
+    const cookie = await login(env);
+    for (let i = 0; i < 3; i++) authedFetch(env, cookie, '/api/pl?from=2020-01-0' + (i + 1) + '&to=2020-01-0' + (i + 2)).catch(() => {});
+    await new Promise((r) => setTimeout(r, 100)); // all three are now stuck holding a place
+    const winner = await Promise.race([
+      authedFetch(env, cookie, '/api/pl?from=2026-08-03&to=2026-08-09').then((r) => r.json()),
+      new Promise((r) => setTimeout(() => r('HUNG'), 6000))
+    ]);
+    assert(winner !== 'HUNG' && winner && winner.available === true, 'stuck Xero calls: after three abandoned requests hold every place, a normal request still completes once their places are taken back, got ' + (winner === 'HUNG' ? 'HUNG (the old behaviour)' : JSON.stringify(winner).slice(0, 120)));
+    delete globalThis.XERO_SLOT_TTL_MS;
+  }
+  {
+    // a token refresh whose request was cancelled never settles - the next request must not wait on it forever
+    globalThis.XERO_STUCK_MS = 300;
+    const env = {
+      TOKENS: xeroKv({ 'xero:tenantId': 'tenant-1' }),
+      DASHBOARD_PASSCODE: PASSCODE, ACCOUNTING_CLIENT_ID: 'id', ACCOUNTING_CLIENT_SECRET: 'secret'
+    };
+    env.TOKENS._store.set('tokens:accounting', JSON.stringify({ access_token: 'old', refresh_token: 'r1', expires_at: 0 }));
+    const mocks = makeMockFetch([
+      { match: 'Reports/ProfitAndLoss', body: xeroPLReport({ boh: 100, foh: 100, retail: 0, revenue: 10000, wages: 500, opex: 1000, ownerWages: 500 }) },
+      { match: 'TrackingCategories', body: { TrackingCategories: [] } },
+      { match: '/Accounts', body: { Accounts: [] } },
+      { match: 'identity.xero.com/connect/token', body: { access_token: 'fresh', refresh_token: 'r2', expires_in: 1800 } }
+    ]);
+    let tokenCalls = 0;
+    global.fetch = (url, init) => {
+      const u = typeof url === 'string' ? url : url.url;
+      if (u.includes('identity.xero.com/connect/token') && ++tokenCalls === 1) return new Promise(() => {}); // the first refresh never comes back
+      return mocks(url, init);
+    };
+    const cookie = await login(env);
+    authedFetch(env, cookie, '/api/pl?from=2026-08-03&to=2026-08-09').catch(() => {}); // starts the refresh that hangs
+    await new Promise((r) => setTimeout(r, 100));
+    const winner = await Promise.race([
+      authedFetch(env, cookie, '/api/pl?from=2026-08-10&to=2026-08-16').then((r) => r.json()),
+      new Promise((r) => setTimeout(() => r('HUNG'), 6000))
+    ]);
+    assert(winner !== 'HUNG' && winner && winner.available === true, 'stuck token refresh: a later request abandons the stuck refresh and does its own instead of waiting forever, got ' + (winner === 'HUNG' ? 'HUNG (the old behaviour)' : JSON.stringify(winner).slice(0, 120)));
+    delete globalThis.XERO_STUCK_MS;
+  }
+
+  // ================================================================
   // P&L on 13 four-week periods (owner instruction) with wages from the
   // payroll window. The period/budget maths lives in dashboard.html, so
   // this lifts those exact functions out of the real file and runs them

@@ -3125,7 +3125,27 @@ async function getValidAccessToken(env, source) {
   const skewMs = 60 * 1000;
   if (!tokens.expires_at || Date.now() < tokens.expires_at - skewMs) return tokens.access_token;
 
-  if (_refreshInFlight.has(source)) return _refreshInFlight.get(source);
+  /* Another request is already refreshing this source's token. Wait for it - but
+     not forever: if THAT request was cancelled mid-refresh (page closed or
+     switched while loading), its promise never settles and every later Xero
+     call would hang, which Cloudflare reports instantly as "Worker threw
+     exception" (the whole dashboard looks broken). After a while, abandon the
+     stuck refresh and do it here. */
+  if (_refreshInFlight.has(source)) {
+    const stuckMs = typeof globalThis.XERO_STUCK_MS === 'number' ? globalThis.XERO_STUCK_MS : 10000;
+    const existing = _refreshInFlight.get(source);
+    const outcome = await Promise.race([
+      existing.then((v) => ({ v }), (e) => ({ e })),
+      new Promise((resolve) => setTimeout(() => resolve({ stuck: true }), stuckMs))
+    ]);
+    if (outcome.stuck) {
+      if (_refreshInFlight.get(source) === existing) _refreshInFlight.delete(source);
+    } else if ('e' in outcome) {
+      throw outcome.e;
+    } else {
+      return outcome.v;
+    }
+  }
 
   const doRefresh = (async () => {
     /* Re-check under the "lock" - another concurrent caller may have already
@@ -3160,7 +3180,7 @@ async function getValidAccessToken(env, source) {
   try {
     return await doRefresh;
   } finally {
-    _refreshInFlight.delete(source);
+    if (_refreshInFlight.get(source) === doRefresh) _refreshInFlight.delete(source);
   }
 }
 
@@ -3174,12 +3194,33 @@ async function getValidAccessToken(env, source) {
    passes through this gate (3 at a time, leaving headroom), and a 429 is
    retried after Xero's own Retry-After when that's short. */
 const XERO_MAX_CONCURRENT = 3;
-const _xeroGate = { active: 0, waiting: [] };
+/* The gate is shared by every request the Worker handles. A request that is
+   cancelled while it holds a place (the dashboard aborts its own in-flight
+   loads whenever the period changes or the tab is closed) never runs its
+   cleanup, so places leaked for good: after three leaks every later Xero call
+   waited forever and Cloudflare answered each one, instantly, with "Worker
+   threw exception" - Cash Split, Dashboard figures, P&L, History pulls and the
+   Connections screen all looked broken while pages that don't touch Xero kept
+   working. Now each place is timestamped and taken back after XERO_SLOT_TTL_MS,
+   and a caller never waits longer than that. */
+const _xeroGate = { holders: new Map(), waiting: [], seq: 0 };
+function xeroSlotTtlMs() { return typeof globalThis.XERO_SLOT_TTL_MS === 'number' ? globalThis.XERO_SLOT_TTL_MS : 45000; }
 async function withXeroSlot(fn) {
-  if (_xeroGate.active >= XERO_MAX_CONCURRENT) await new Promise((resolve) => _xeroGate.waiting.push(resolve));
-  _xeroGate.active++;
+  const ttl = xeroSlotTtlMs();
+  const giveUpAt = Date.now() + ttl;
+  for (;;) {
+    const now = Date.now();
+    for (const [id, t] of _xeroGate.holders) if (now - t > ttl) _xeroGate.holders.delete(id);
+    if (_xeroGate.holders.size < XERO_MAX_CONCURRENT || now >= giveUpAt) break;
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, Math.min(1000, Math.max(50, ttl / 4)));
+      _xeroGate.waiting.push(() => { clearTimeout(timer); resolve(); });
+    });
+  }
+  const id = ++_xeroGate.seq;
+  _xeroGate.holders.set(id, Date.now());
   try { return await fn(); } finally {
-    _xeroGate.active--;
+    _xeroGate.holders.delete(id);
     const next = _xeroGate.waiting.shift();
     if (next) next();
   }
@@ -3882,7 +3923,7 @@ function json(obj, status) {
   });
 }
 
-export default {
+const workerHandlers = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -4139,5 +4180,26 @@ export default {
       console.log('email parse failed: ' + ((err && err.message) || err));
     }
   }
+};
+/* Safety net around every request. An exception that escaped a handler used to
+   reach Cloudflare as its generic "Worker threw exception" page - an HTML 500
+   that says nothing, makes every screen of the dashboard look "broken" (the
+   Connections screen reads its statuses from /api/metrics) and gave no way to
+   see what went wrong. Now the error is returned as JSON with its message, so
+   the dashboard can show it. */
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      return await workerHandlers.fetch(request, env, ctx);
+    } catch (err) {
+      const message = String((err && err.message) || err).slice(0, 300);
+      console.log('unhandled error on ' + new URL(request.url).pathname + ': ' + message);
+      return new Response(JSON.stringify({ error: 'server_error', message, name: (err && err.name) || null, status: (err && err.status) || null }), {
+        status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+      });
+    }
+  },
+  scheduled: (event, env, ctx) => workerHandlers.scheduled(event, env, ctx),
+  email: (message, env, ctx) => workerHandlers.email(message, env, ctx)
 };
 // EOF worker.js
