@@ -474,6 +474,86 @@ body { background: var(--cream); background-image: none; font-family: 'Montserra
   .screen-title { font-size: 42px; }
   .m-value, .m-pri { font-size: 44px; }
 }
+
+/* ---- History: "My numbers" summary (month stepper, hero, split strip, gauges) ---- */
+.hm-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 1.2rem; }
+.hm-stepper, .hm-seg { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 15px; box-shadow: 0 1px 2px rgba(18,18,17,0.04), 0 8px 22px rgba(18,18,17,0.04); overflow: hidden; }
+.hm-stepper button { background: transparent; border: none; width: 48px; font-size: 22px; line-height: 1; color: var(--charcoal); cursor: pointer; }
+.hm-stepper button:disabled { opacity: 0.25; cursor: default; }
+.hm-stepper button:hover:not(:disabled) { background: var(--cream2); }
+.hm-stepper select { border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); border-radius: 0; background: var(--card); font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.06em; padding: 11px 18px; color: var(--charcoal); cursor: pointer; text-transform: uppercase; }
+.hm-seg { padding: 4px; gap: 2px; }
+.hm-seg button { border: none; background: transparent; padding: 9px 20px; border-radius: 11px; font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.hm-seg button.on { background: var(--charcoal); color: #fff; }
+.hm-hero { display: grid; grid-template-columns: 1fr 1fr; background: var(--charcoal); color: #fff; border: 2px solid var(--gold); border-radius: 24px; overflow: hidden; margin-bottom: 1.3rem; box-shadow: 0 14px 34px rgba(18,18,17,0.18); }
+.hm-hero-col { padding: 1.8rem 2rem 1.5rem; min-width: 0; }
+.hm-hero-col + .hm-hero-col { border-left: 1px solid rgba(255,255,255,0.12); }
+.hm-hero-label { font-family: 'Bebas Neue', sans-serif; font-size: 21px; letter-spacing: 0.16em; color: var(--gold); }
+.hm-hero-val { font-family: 'Bebas Neue', sans-serif; font-size: 92px; line-height: 0.98; letter-spacing: 0.01em; color: #fff; margin: 0.1rem 0 0.35rem; }
+.hm-hero-vs { font-size: 15px; font-weight: 700; min-height: 24px; margin-bottom: 1.1rem; }
+.hm-hero-vs.good { color: #A9DC8B; } .hm-hero-vs.bad { color: #F29A78; }
+.hm-hero-vs span { color: rgba(255,255,255,0.72); font-weight: 500; }
+.hm-linkbtn { background: transparent; border: 1px solid rgba(230,196,27,0.6); color: var(--gold); border-radius: 10px; padding: 6px 12px; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.hm-linkbtn:hover:not(:disabled) { background: rgba(230,196,27,0.12); }
+.hm-bars .tbars-svg svg { height: 150px; }
+.hm-months { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,0.55); padding: 0 2px; }
+.hm-months span { flex: 1; text-align: center; } .hm-months .cur { color: #fff; font-weight: 800; }
+.hm-nodata { font-size: 13px; color: rgba(255,255,255,0.6); padding: 2rem 0; }
+.hm-card { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--gold); border-radius: 22px; padding: 1.4rem 1.6rem; box-shadow: 0 1px 2px rgba(18,18,17,0.04), 0 10px 28px rgba(18,18,17,0.045); min-width: 0; }
+.hm-split { margin-bottom: 1.3rem; }
+.hm-split-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 1.1rem; }
+.hm-split-title, .hm-detail-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--charcoal); line-height: 1; }
+.hm-split-title .hl, .hm-detail-title .hl { color: var(--green); }
+.hm-split-sub { font-size: 15px; color: var(--muted); }
+.hm-stack { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 18px; margin-bottom: 1.4rem; }
+.hm-stack-label { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 0.05em; color: var(--charcoal); text-transform: uppercase; }
+.hm-stackbar { display: flex; height: 56px; border-radius: 14px; overflow: hidden; gap: 0; }
+.hm-seg-part { display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 25px; letter-spacing: 0.04em; min-width: 0; overflow: hidden; }
+.hm-stack-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hm-stack-col { padding: 0 1.1rem; border-left: 1px solid var(--border); }
+.hm-stack-col:first-child { border-left: none; padding-left: 0; }
+.hm-stack-t { display: flex; align-items: center; gap: 9px; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.3rem; }
+.hm-sq { width: 15px; height: 15px; border-radius: 5px; display: inline-block; flex: none; }
+.hm-stack-big { font-family: 'Bebas Neue', sans-serif; font-size: 46px; line-height: 1; letter-spacing: 0.02em; color: var(--charcoal); }
+.hm-c { font-family: 'Montserrat', sans-serif; font-size: 0.62em; font-weight: 700; letter-spacing: 0; margin-left: 1px; }
+.hm-stack-big small { font-family: 'Montserrat', sans-serif; font-size: 14px; color: var(--muted); letter-spacing: 0; }
+.hm-stack-money { font-size: 14px; color: var(--muted); margin-top: 0.35rem; }
+.hm-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.hm-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 1rem; }
+.hm-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem; }
+.hm-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; flex: none; }
+.hm-card-title { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 0.1em; color: var(--charcoal); flex: 1; }
+.hm-pill { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 0.12em; padding: 5px 13px 4px; border-radius: 9px; color: #fff; }
+.hm-pill.good { background: #4B7946; } .hm-pill.close { background: var(--gold); color: var(--charcoal); } .hm-pill.bad { background: #B5502C; }
+.hm-gbody { text-align: center; }
+.hm-gbody.hm-twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; align-items: center; }
+.hm-gauge { position: relative; width: 100%; max-width: 270px; margin: 0 auto; }
+.hm-gauge-svg svg { width: 100%; height: auto; display: block; }
+.hm-gauge-val { position: absolute; left: 0; right: 0; top: 38%; text-align: center; line-height: 1.05; }
+.hm-gauge-val b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 50px; letter-spacing: 0.02em; color: var(--charcoal); }
+.hm-gauge-val small { display: block; font-size: 15px; color: var(--muted); margin-top: 2px; }
+.hm-ginfo { padding-top: 0.2rem; }
+.hm-gline { font-size: 15.5px; font-weight: 700; }
+.hm-gline.good { color: #4B7946; } .hm-gline.close { color: #8A6A12; } .hm-gline.bad { color: #B5502C; } .hm-gline.none { color: var(--muted); }
+.hm-gsub { font-size: 14px; color: var(--muted); margin-top: 3px; }
+.hm-muted { color: var(--muted); font-weight: 500; }
+.hm-gtarget-label { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 0.14em; color: var(--muted); }
+.hm-gtarget { font-family: 'Bebas Neue', sans-serif; font-size: 44px; line-height: 1; color: var(--charcoal); margin-bottom: 6px; }
+.hm-gbody.hm-twocol .hm-gauge-val b { font-size: 42px; }
+.hm-detail-title { margin: 2.6rem 0 1rem; }
+@media (max-width: 1100px) {
+  .hm-grid3 { grid-template-columns: 1fr; }
+  .hm-grid2 { grid-template-columns: 1fr; }
+  .hm-stack-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0; }
+  .hm-stack-col:nth-child(odd) { border-left: none; padding-left: 0; }
+}
+@media (max-width: 900px) {
+  .hm-hero { grid-template-columns: 1fr; }
+  .hm-hero-col + .hm-hero-col { border-left: none; border-top: 1px solid rgba(255,255,255,0.12); }
+  .hm-hero-val { font-size: 68px; }
+  .hm-stack { grid-template-columns: 1fr; gap: 8px; }
+  .hm-split-title, .hm-detail-title { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -858,6 +938,8 @@ var state = {
     weeks: null,                /* last /api/history payload's weeks array; null = not fetched yet */
     error: null,
     year: null,                  /* calendar year the year-table/trend show */
+    monthKey: null,              /* 'YYYY-MM' the "My numbers" summary is showing */
+    mode: 'month',               /* month | ytd | fytd */
     expandedMonth: null,         /* 'YYYY-MM' whose weeks are shown below the year table, or null */
     trendMetric: null,
     importing: false,
@@ -3788,6 +3870,7 @@ function fetchHistory() {
   }).then(function (json) {
     h.weeks = json.weeks || []; h.loading = false;
     if (h.weeks.length && !h.year) h.year = +h.weeks[h.weeks.length - 1].weekEnding.slice(0, 4);
+    if (h.weeks.length && !h.monthKey) { h.monthKey = h.weeks[h.weeks.length - 1].weekEnding.slice(0, 7); h.year = +h.monthKey.slice(0, 4); }
     render();
   }).catch(function () {
     h.loading = false; h.error = 'Could not reach the dashboard just now. Try refresh.'; render();
@@ -4300,9 +4383,311 @@ function renderHistoryTrend(root, months) {
   root.appendChild(card);
 }
 
+/* ============================================================
+   History: "My numbers" summary (month / YTD / FYTD)
+   A picture of how a month stacked up, above the week-by-week detail. It reads
+   the SAME History weeks and the SAME historyXxx() maths as the table below -
+   no second set of formulas. Percentages are of revenue (Uber netted), like the
+   Dashboard. Targets: your cost/profit % from Settings, revenue from the Xero
+   budget once loaded, transactions and average spend from Settings.
+============================================================ */
+var HM_COL = { good: '#629239', close: '#C3A441', bad: '#B5502C', none: '#E6C41B' };
+var HM_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+var HM_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function hmKeyAdd(key, delta) {
+  var y = +key.slice(0, 4), m = +key.slice(5, 7) - 1 + delta;
+  y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  return y + '-' + String(m + 1).padStart(2, '0');
+}
+function hmKeyName(key) { return HM_MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4); }
+/* The weeks a month (or the year / financial year up to it) covers. A week belongs to the month it ENDS in, same as the table. */
+function hmPeriodKeys(key, mode) {
+  var y = +key.slice(0, 4), m = +key.slice(5, 7), out = [];
+  if (mode === 'month') return [key];
+  var startKey;
+  if (mode === 'ytd') startKey = y + '-01';
+  else { var fm = KIT_CONFIG.fyStartMonth || 7; startKey = (m >= fm ? y : y - 1) + '-' + String(fm).padStart(2, '0'); }
+  for (var k = startKey; k <= key && out.length < 24; k = hmKeyAdd(k, 1)) out.push(k);
+  return out;
+}
+function hmWeeksFor(weeks, keys) {
+  var set = {}; keys.forEach(function (k) { set[k] = true; });
+  return weeks.filter(function (w) { return set[w.weekEnding.slice(0, 7)]; });
+}
+/* Cost-type figures (lower is better): ahead / close (within 2 points) / behind. Up-type (higher is better): ahead / close (within 5%) / behind. */
+function hmStatus(value, target, goodDir) {
+  if (value == null || target == null || !isFinite(target) || !target) return 'none';
+  if (goodDir === 'down') return value <= target ? 'good' : (value <= target + 2 ? 'close' : 'bad');
+  return value >= target ? 'good' : (value >= target * 0.95 ? 'close' : 'bad');
+}
+var HM_PILL = { good: 'AHEAD', close: 'CLOSE', bad: 'BEHIND' };
+function hmNum(v) { return fmtMoney(Math.abs(v)); }
+function hmMoney2(v) { return fmtMoney(v, true); }
+function hmSvgGauge(frac, targetFrac, colour) {
+  var cx = 100, cy = 100, r = 76, a0 = 135, sweep = 270;
+  function pt(deg, rad) { var t = deg * Math.PI / 180; return [(cx + (rad || r) * Math.cos(t)).toFixed(1), (cy + (rad || r) * Math.sin(t)).toFixed(1)]; }
+  var s = pt(a0), e = pt(a0 + sweep);
+  var f = Math.max(0, Math.min(frac == null ? 0 : frac, 1));
+  var svg = '<svg viewBox="0 0 200 160" aria-hidden="true">';
+  svg += '<path d="M' + s[0] + ' ' + s[1] + ' A' + r + ' ' + r + ' 0 1 1 ' + e[0] + ' ' + e[1] + '" fill="none" stroke="#E7E4DA" stroke-width="17" stroke-linecap="round"/>';
+  if (f > 0.004) {
+    var ve = pt(a0 + sweep * f);
+    svg += '<path d="M' + s[0] + ' ' + s[1] + ' A' + r + ' ' + r + ' 0 ' + (sweep * f > 180 ? 1 : 0) + ' 1 ' + ve[0] + ' ' + ve[1] + '" fill="none" stroke="' + colour + '" stroke-width="17" stroke-linecap="round"/>';
+  }
+  if (targetFrac != null) {
+    var t = Math.max(0, Math.min(targetFrac, 1)), a = pt(a0 + sweep * t, r - 17), b = pt(a0 + sweep * t, r + 17);
+    svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#121211" stroke-width="4" stroke-linecap="round"/>';
+  }
+  return svg + '</svg>';
+}
+/* One gauge card. opts: title, dot colour, valueText, subText, value, target, goodDir, max, lines(fn(status)->[line1,line2]) */
+function hmGaugeCard(o) {
+  var st = hmStatus(o.value, o.target, o.goodDir);
+  var colour = HM_COL[st];
+  var card = el('div', 'hm-card');
+  var head = el('div', 'hm-card-head');
+  head.appendChild(el('span', 'hm-dot'));
+  head.lastChild.style.background = o.dot || colour;
+  head.appendChild(el('span', 'hm-card-title', esc(o.title)));
+  if (st !== 'none') head.appendChild(el('span', 'hm-pill ' + st, HM_PILL[st]));
+  card.appendChild(head);
+  var body = el('div', o.side ? 'hm-gbody hm-twocol' : 'hm-gbody');
+  var g = el('div', 'hm-gauge');
+  var mx = o.max || ((o.target || o.value || 1) * 1.6);
+  var holder = el('div', 'hm-gauge-svg');
+  holder.innerHTML = hmSvgGauge(o.value == null ? 0 : o.value / mx, o.target != null && o.target ? o.target / mx : null, colour);
+  g.appendChild(holder);
+  var gv = el('div', 'hm-gauge-val');
+  gv.appendChild(el('b', null, esc(o.valueText)));
+  if (o.subText) gv.appendChild(el('small', null, esc(o.subText)));
+  g.appendChild(gv);
+  body.appendChild(g);
+  var info = el('div', 'hm-ginfo');
+  (o.lines || []).forEach(function (ln, i) { info.appendChild(el('div', i === 0 ? 'hm-gline ' + st : 'hm-gsub', ln)); });
+  body.appendChild(info);
+  card.appendChild(body);
+  return card;
+}
+/* 12 monthly bars ending at the selected month. values[i] and targets[i] may be null. */
+function hmBars(keys, values, targets, byStatusGoodDir, letterCls) {
+  var NS = 'http://www.w3.org/2000/svg', W = 600, H = 150, gap = 8;
+  var nums = values.filter(function (x) { return x != null; }).concat(targets.filter(function (x) { return x != null; }));
+  var wrap = el('div', 'hm-bars');
+  if (!nums.length) { wrap.appendChild(el('div', 'hm-nodata', 'No data for these months yet.')); return wrap; }
+  var maxv = Math.max.apply(null, nums.concat([0])), minv = Math.min.apply(null, nums.concat([0]));
+  var span = (maxv - minv) || 1, top = 8, bottom = 6, usable = H - top - bottom;
+  var zeroY = top + usable * (maxv / span);
+  var bw = (W - gap * (keys.length - 1)) / keys.length;
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('preserveAspectRatio', 'none'); svg.style.cssText = 'display:block;width:100%;height:150px';
+  function yOf(v) { return top + usable * ((maxv - v) / span); }
+  for (var i = 0; i < keys.length; i++) {
+    var x = i * (bw + gap);
+    if (values[i] != null) {
+      var st = hmStatus(values[i], targets[i], 'up');
+      var y1 = yOf(values[i]), yt = Math.min(y1, zeroY), hh = Math.max(2, Math.abs(zeroY - y1));
+      var r = document.createElementNS(NS, 'rect');
+      r.setAttribute('class', 'tbar'); r.setAttribute('x', x.toFixed(1)); r.setAttribute('y', yt.toFixed(1)); r.setAttribute('width', bw.toFixed(1)); r.setAttribute('height', hh.toFixed(1)); r.setAttribute('rx', '3');
+      r.style.fill = (targets[i] == null) ? (i === keys.length - 1 ? '#E6C41B' : '#A58C1F') : HM_COL[st === 'none' ? 'none' : st];
+      r.setAttribute('data-lab', hmKeyName(keys[i]) + ' · ' + fmtMoney(values[i]));
+      svg.appendChild(r);
+    }
+    if (targets[i] != null) {
+      var ty = yOf(targets[i]);
+      var ln = document.createElementNS(NS, 'line');
+      ln.setAttribute('x1', x.toFixed(1)); ln.setAttribute('x2', (x + bw).toFixed(1)); ln.setAttribute('y1', ty.toFixed(1)); ln.setAttribute('y2', ty.toFixed(1));
+      ln.setAttribute('stroke', '#FFFFFE'); ln.setAttribute('stroke-width', '3'); ln.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(ln);
+    }
+  }
+  var holder = el('div', 'tbars-svg'); holder.appendChild(svg); attachBarTip(holder); wrap.appendChild(holder);
+  var letters = el('div', 'hm-months');
+  keys.forEach(function (k, i) { letters.appendChild(el('span', i === keys.length - 1 ? 'cur' : null, HM_LETTERS[+k.slice(5, 7) - 1])); });
+  wrap.appendChild(letters);
+  return wrap;
+}
+function hmSetMonth(key) {
+  var h = state.history, yearChanged = (+key.slice(0, 4) !== h.year);
+  h.monthKey = key; h.year = +key.slice(0, 4); h.expandedMonth = null;
+  if (yearChanged) { var had = !!h.budget.data; h.budget.data = null; if (had && !isManual()) { fetchHistoryBudget(); return; } }
+  render();
+}
+function renderHistorySummary(root, weeks) {
+  var h = state.history;
+  var haveKeys = {}; weeks.forEach(function (w) { haveKeys[w.weekEnding.slice(0, 7)] = true; });
+  var allKeys = Object.keys(haveKeys).sort();
+  if (!allKeys.length) return;
+  if (!h.monthKey || !haveKeys[h.monthKey]) h.monthKey = allKeys[allKeys.length - 1];
+  var idx = allKeys.indexOf(h.monthKey);
+
+  /* controls: month stepper + Month / YTD / FYTD */
+  var bar = el('div', 'hm-controls');
+  var stepper = el('div', 'hm-stepper');
+  var prev = el('button', null, '‹'); prev.setAttribute('aria-label', 'Earlier month'); prev.disabled = idx <= 0;
+  prev.onclick = function () { hmSetMonth(allKeys[idx - 1]); };
+  var sel = document.createElement('select');
+  allKeys.slice().reverse().forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = hmKeyName(k); if (k === h.monthKey) o.selected = true; sel.appendChild(o); });
+  sel.onchange = function () { hmSetMonth(sel.value); };
+  var next = el('button', null, '›'); next.setAttribute('aria-label', 'Later month'); next.disabled = idx >= allKeys.length - 1;
+  next.onclick = function () { hmSetMonth(allKeys[idx + 1]); };
+  stepper.appendChild(prev); stepper.appendChild(sel); stepper.appendChild(next);
+  bar.appendChild(stepper);
+  var seg = el('div', 'hm-seg');
+  [['month', 'Month'], ['ytd', 'YTD'], ['fytd', 'FYTD']].forEach(function (m) {
+    var b = el('button', h.mode === m[0] ? 'on' : null, m[1]);
+    b.onclick = function () { h.mode = m[0]; render(); };
+    seg.appendChild(b);
+  });
+  bar.appendChild(seg);
+  root.appendChild(bar);
+
+  var keys = hmPeriodKeys(h.monthKey, h.mode);
+  var pw = hmWeeksFor(weeks, keys);
+  var agg = historyAggregate(pw);
+  var revenue = historyRevenueTotal(agg.revenue);
+  var cogs = historyCogsTotal(agg.cogs), wages = agg.wages ? agg.wages.total : null, owner = agg.ownerWages, opex = agg.opex;
+  var profit = historyProfit(agg);
+  var tg = SETTINGS.targets || {};
+  var periodWord = h.mode === 'month' ? 'this month' : (h.mode === 'ytd' ? 'this year so far' : 'this financial year');
+
+  /* budget (Xero) revenue target for the period, only when every month in it is in the loaded budget */
+  var budgetRev = null, budgetByMonth = {};
+  if (h.budget.data && h.budget.data.budgetAvailable) {
+    (h.budget.data.months || []).forEach(function (m) { budgetByMonth[m.month] = m; });
+    var sum = 0, all = true;
+    keys.forEach(function (k) { var m = budgetByMonth[k]; if (!m || m.revenue == null) all = false; else sum += m.revenue; });
+    if (all && keys.length) budgetRev = sum;
+  }
+  var profitTarget = (revenue != null && tg.profit != null) ? revenue * tg.profit / 100 : null;
+
+  /* hero */
+  var hero = el('div', 'hm-hero');
+  var barKeys = []; for (var i = 11; i >= 0; i--) barKeys.push(hmKeyAdd(h.monthKey, -i));
+  var byMonth = {}; weeks.forEach(function (w) { (byMonth[w.weekEnding.slice(0, 7)] = byMonth[w.weekEnding.slice(0, 7)] || []).push(w); });
+  var mAgg = barKeys.map(function (k) { return byMonth[k] ? historyAggregate(byMonth[k]) : null; });
+  var revVals = mAgg.map(function (a) { return a ? historyRevenueTotal(a.revenue) : null; });
+  var revTargets = barKeys.map(function (k) { var m = budgetByMonth[k]; return m && m.revenue != null ? m.revenue : null; });
+  var proVals = mAgg.map(function (a) { return a ? historyProfit(a) : null; });
+  var proTargets = mAgg.map(function (a, i) { return (a && revVals[i] != null && tg.profit != null) ? revVals[i] * tg.profit / 100 : null; });
+
+  function heroCol(label, value, targetVal, targetNote, vals, targs, loadBtn) {
+    var col = el('div', 'hm-hero-col');
+    col.appendChild(el('div', 'hm-hero-label', label));
+    col.appendChild(el('div', 'hm-hero-val', value == null ? '—' : esc(fmtMoney(value))));
+    var vs = el('div', 'hm-hero-vs');
+    if (value != null && targetVal != null) {
+      var diff = value - targetVal, st = hmStatus(value, targetVal, 'up');
+      vs.className += ' ' + (diff >= 0 ? 'good' : 'bad');
+      vs.innerHTML = (diff >= 0 ? '▲ ' : '▼ ') + esc(hmNum(diff)) + (diff >= 0 ? ' above' : ' below') + ' target <span>· ' + esc(fmtMoney(targetVal)) + (targetNote ? ' ' + esc(targetNote) : '') + '</span>';
+    } else if (loadBtn && !isManual()) {
+      var lb = el('button', 'hm-linkbtn', h.budget.loading ? 'Loading targets…' : 'Load revenue targets from your Xero budget');
+      lb.disabled = h.budget.loading; lb.onclick = function () { fetchHistoryBudget(); };
+      vs.appendChild(lb);
+    } else { vs.innerHTML = '<span>&nbsp;</span>'; }
+    col.appendChild(vs);
+    col.appendChild(hmBars(barKeys, vals, targs));
+    return col;
+  }
+  hero.appendChild(heroCol('REVENUE', revenue, budgetRev, '', revVals, revTargets, true));
+  hero.appendChild(heroCol('PROFIT', profit, profitTarget, '(' + (tg.profit != null ? tg.profit : 10) + '% of sales)', proVals, proTargets, false));
+  root.appendChild(hero);
+
+  if (revenue == null || !revenue) {
+    root.appendChild(el('div', 'pl-empty', 'No revenue saved for ' + hmKeyName(h.monthKey) + ' yet, so the breakdown below can’t be worked out.'));
+    return;
+  }
+
+  /* where your sales went */
+  var parts = [
+    { key: 'cogs', name: 'COGS', val: cogs, col: '#E6C41B', txt: '#121211' },
+    { key: 'wages', name: 'WAGES', val: wages, col: '#926F28', txt: '#FFFFFE' },
+    { key: 'owner', name: 'OWNER WAGES', val: owner, col: '#C3A441', txt: '#121211' },
+    { key: 'opex', name: 'OVERHEADS', val: opex, col: '#DCD6C6', txt: '#121211' },
+    { key: 'profit', name: 'PROFIT, YOU KEPT', val: profit, col: '#629239', txt: '#FFFFFE' }
+  ];
+  var card = el('div', 'hm-card hm-split');
+  var sh = el('div', 'hm-split-head');
+  sh.appendChild(el('div', 'hm-split-title', 'Where your sales <span class="hl">went</span>'));
+  sh.appendChild(el('div', 'hm-split-sub', 'Every $1 of your ' + esc(fmtMoney(revenue)) + ' in sales'));
+  card.appendChild(sh);
+  var stack = el('div', 'hm-stack');
+  var lbl = el('div', 'hm-stack-label', esc(h.mode === 'month' ? HM_MONTHS[+h.monthKey.slice(5, 7) - 1] : (h.mode === 'ytd' ? 'Year to date' : 'Financial year')));
+  stack.appendChild(lbl);
+  var barEl = el('div', 'hm-stackbar');
+  parts.forEach(function (p) {
+    if (p.val == null || p.val <= 0) return;
+    var cents = Math.round(p.val / revenue * 100);
+    var seg2 = el('div', 'hm-seg-part', cents >= 6 ? (cents + '<span class="hm-c">c</span>') : '');
+    seg2.style.flex = String(p.val); seg2.style.background = p.col; seg2.style.color = p.txt;
+    barEl.appendChild(seg2);
+  });
+  stack.appendChild(barEl);
+  card.appendChild(stack);
+  var cols = el('div', 'hm-stack-cols');
+  parts.forEach(function (p) {
+    var c = el('div', 'hm-stack-col');
+    var t = el('div', 'hm-stack-t'); t.appendChild(el('span', 'hm-sq')); t.lastChild.style.background = p.col; t.appendChild(document.createTextNode(p.name));
+    c.appendChild(t);
+    c.appendChild(el('div', 'hm-stack-big', p.val == null ? '—' : esc(String(Math.round(p.val / revenue * 100))) + '<span class="hm-c">c</span> <small>of every $1</small>'));
+    c.appendChild(el('div', 'hm-stack-money', p.val == null ? 'not known yet' : esc(fmtMoney(p.val)) + ' ' + periodWord));
+    cols.appendChild(c);
+  });
+  card.appendChild(cols);
+  root.appendChild(card);
+
+  /* gauges: cost lines against the targets set in Settings */
+  function pctOf(v) { return v == null ? null : v / revenue * 100; }
+  function costGauge(title, val, targetPct) {
+    var pct = pctOf(val);
+    var targetVal = (targetPct != null) ? revenue * targetPct / 100 : null;
+    var o = { title: title, value: pct, target: targetPct, goodDir: 'down', valueText: pct == null ? '—' : pct.toFixed(1) + '%', subText: val == null ? 'not known yet' : fmtMoney(val), max: Math.max(((targetPct || 30) * 1.7), (pct || 0) * 1.15) };
+    var st = hmStatus(pct, targetPct, 'down');
+    o.lines = [];
+    if (pct != null && targetPct != null) {
+      var diff = pct - targetPct;
+      o.lines.push((diff > 0 ? '▲ ' : '▼ ') + Math.abs(diff).toFixed(1) + 'pp ' + (diff > 0 ? 'above' : 'below') + ' target · ' + targetPct.toFixed(1) + '%');
+      o.lines.push(esc(hmNum(val - targetVal)) + (val - targetVal > 0 ? ' more' : ' less') + ' than target');
+    } else o.lines.push('<span class="hm-muted">Set a target in Settings</span>');
+    return hmGaugeCard(o);
+  }
+  var g3 = el('div', 'hm-grid3');
+  g3.appendChild(costGauge('COGS', cogs, tg.cogs));
+  g3.appendChild(costGauge('WAGES', wages, tg.wage));
+  g3.appendChild(costGauge('OVERHEADS', opex, tg.overheads));
+  root.appendChild(g3);
+
+  /* transactions and average spend */
+  var weeksN = pw.length;
+  var txTarget = (SETTINGS.transactionsTargetWeekly && weeksN) ? SETTINGS.transactionsTargetWeekly * weeksN : null;
+  var covers = agg.covers;
+  var acs = (covers && revenue != null) ? revenue / covers : null;
+  var acsTarget = SETTINGS.avgSpendTarget || null;
+  function sideGauge(title, value, target, valueText, fmtFn, unitWord, extraLine) {
+    var st = hmStatus(value, target, 'up');
+    var lines = [];
+    var o = { title: title, value: value, target: target, goodDir: 'up', valueText: valueText, side: true, max: Math.max((target || value || 1) * 1.45, (value || 0) * 1.1), lines: lines };
+    var c = hmGaugeCard(o);
+    var info = c.querySelector('.hm-ginfo');
+    info.innerHTML = '';
+    info.appendChild(el('div', 'hm-gtarget-label', 'TARGET'));
+    info.appendChild(el('div', 'hm-gtarget', target != null ? esc(fmtFn(target)) : '—'));
+    if (value != null && target != null) {
+      var diff = value - target;
+      info.appendChild(el('div', 'hm-gline ' + st, (diff >= 0 ? '▲ ' : '▼ ') + esc(fmtFn(Math.abs(diff))) + (diff >= 0 ? ' above' : ' below') + ' target'));
+      if (extraLine) info.appendChild(el('div', 'hm-gsub', esc(extraLine(diff))));
+    } else info.appendChild(el('div', 'hm-gsub hm-muted', 'Set a target in Settings'));
+    return c;
+  }
+  var g2 = el('div', 'hm-grid2');
+  g2.appendChild(sideGauge('TRANSACTIONS', covers, txTarget, covers == null ? '—' : fmtInt(covers), fmtInt, 'transactions', function (diff) { return fmtMoney(Math.abs(diff) * (acs || 0)) + (diff >= 0 ? ' more' : ' less') + ' in sales'; }));
+  g2.appendChild(sideGauge('AVERAGE SPEND', acs, acsTarget, acs == null ? '—' : hmMoney2(acs), hmMoney2, 'a customer', function (diff) { return fmtMoney(Math.abs(diff) * (covers || 0)) + (diff >= 0 ? ' more' : ' less') + ' in sales'; }));
+  root.appendChild(g2);
+  root.appendChild(el('p', 'set-note', 'Percentages are of revenue (Uber netted). Profit is after wages and owner wages. A week counts towards the month it ends in. Transactions are OOLIO’s own weekly count.'));
+}
+
 function renderHistory(root) {
-  root.appendChild(el('div', 'screen-title', 'History'));
-  root.appendChild(el('p', 'screen-sub', 'Every week back to January 2025, matching your old spreadsheet’s exact categories - imported once, then added to automatically from Owner Input’s Run the Numbers.'));
+  root.appendChild(el('div', 'screen-title', 'My history'));
+  root.appendChild(el('p', 'screen-sub', 'How each month stacked up against your targets, with every week underneath. Weeks are added from Owner Input’s Run the Numbers and OOLIO’s weekly report.'));
 
   var h = state.history;
   if (h.weeks == null && !h.loading) fetchHistory();
@@ -4330,6 +4715,8 @@ function renderHistory(root) {
     renderHistoryImport(root);
     return;
   }
+  renderHistorySummary(root, h.weeks);
+  root.appendChild(el('div', 'hm-detail-title', 'The <span class="hl">detail</span>'));
   renderHistoryYear(root, h.weeks);
 
   /* Always offered, not just while every week is still import-sourced -
